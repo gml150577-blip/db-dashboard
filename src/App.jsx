@@ -50,6 +50,28 @@ function App() {
     return acc
   }, {})
 
+  const [imageKey, setImageKey] = useState('')
+  const [imageUrl, setImageUrl] = useState(null)
+  const [imageLoading, setImageLoading] = useState(false)
+  const [imageError, setImageError] = useState(null)
+
+  async function handlePresign() {
+    if (!imageKey.trim()) return
+    setImageLoading(true)
+    setImageError(null)
+    setImageUrl(null)
+    try {
+      const res = await fetch(`${API_BASE}/storage/presign?key=${encodeURIComponent(imageKey)}`)
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.detail || 'Request failed')
+      setImageUrl(data.url)
+    } catch (e) {
+      setImageError(e.message)
+    } finally {
+      setImageLoading(false)
+    }
+  }
+
   return (
     <div className="app">
       <h1>DB Dashboard</h1>
@@ -102,6 +124,35 @@ function App() {
             </div>
           )}
         </div>
+      </div>
+
+      {/* R2 Image Viewer */}
+      <div className="card wide">
+        <h2>🖼 R2 Image Viewer</h2>
+        <p>Enter the file key (e.g. <code>photo.jpg</code>) to load it from Cloudflare R2.</p>
+        <div className="input-row">
+          <input
+            type="text"
+            placeholder="e.g. photo.jpg"
+            value={imageKey}
+            onChange={e => setImageKey(e.target.value)}
+            onKeyDown={e => e.key === 'Enter' && handlePresign()}
+          />
+          <button onClick={handlePresign} disabled={imageLoading || !imageKey.trim()}>
+            {imageLoading ? 'Loading…' : 'Load Image'}
+          </button>
+        </div>
+        {imageUrl && (
+          <div className="image-preview">
+            <img src={imageUrl} alt={imageKey} />
+          </div>
+        )}
+        {imageError && (
+          <div className="result error">
+            <span className="badge error">✗ Failed</span>
+            <p>{imageError}</p>
+          </div>
+        )}
       </div>
     </div>
   )
